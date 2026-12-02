@@ -300,6 +300,8 @@
   .yt-title{ font-size:14px; color:var(--text); margin:14px 0 8px; font-weight:600; }
   .yt-wrap{ position:relative; width:100%; max-width:760px; aspect-ratio:16/9; background:#000; border-radius:8px; overflow:hidden; }
   .yt-wrap iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .yt-filebox{ display:flex; align-items:center; gap:12px; max-width:760px; padding:14px 16px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; }
+  .yt-fileicon{ font-size:28px; line-height:1; }
   .yt-bar{ position:relative; height:30px; max-width:760px; margin-top:10px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; }
   .yt-region{ position:absolute; top:0; bottom:0; background:var(--accent); opacity:.3; display:none; }
   /* the A and B handles: a wide invisible grab area around a thin line, with the label beside it */
@@ -547,7 +549,7 @@
       <div class="mode-tab" data-mode="scale" data-section="practice" style="display:none;">Scales</div>
       <div class="mode-tab" data-mode="finder" data-section="practice" style="display:none;">Finder</div>
       <div class="mode-tab" data-mode="circle" data-section="practice" style="display:none;">Circle of Fifths</div>
-      <div class="mode-tab" data-mode="ytloop" data-section="audio" style="display:none;">YouTube Loop</div>
+      <div class="mode-tab" data-mode="ytloop" data-section="audio" style="display:none;">YouTube / Audio Loop</div>
       <div class="mode-tab" data-mode="backing" data-section="audio" style="display:none;">Backing Tracks</div>
       <div class="mode-tab" data-mode="audiochords" data-section="audio" style="display:none;">Audio → Chords</div>
     </div>
@@ -1046,17 +1048,20 @@
   </div>
 
   <div class="panel" id="ytLoopPanel" style="display:none;">
-    <div class="pane-header"><span class="pane-dot"></span><span class="pane-label">YouTube Loop</span></div>
+    <div class="pane-header"><span class="pane-dot"></span><span class="pane-label">YouTube / Audio Loop</span></div>
     <div class="panel-body">
-      <div class="hint" style="margin-bottom:14px;">Paste a YouTube link, mark a section (A–B), and loop it at any speed — slowing down or speeding up keeps the pitch the same — with an optional count-in before each pass. The last 5 videos and their settings are remembered on this device.</div>
+      <div class="hint" style="margin-bottom:14px;">Paste a YouTube link, or add an audio file from your computer, mark a section (A–B), and loop it at any speed — slowing down or speeding up keeps the pitch the same — with an optional count-in before each pass. The last 5 videos or files and their settings are remembered on this device.</div>
       <div class="row">
         <input type="text" id="ytUrl" placeholder="Paste a YouTube link, e.g. https://www.youtube.com/watch?v=…" style="flex:1; min-width:240px;" spellcheck="false" autocomplete="off">
         <button class="btn btn-primary" id="ytLoadBtn">Load</button>
+        <button class="btn" id="ytAddFileBtn" title="Pick an audio file (mp3, wav, m4a, ogg, flac…) to loop. It is played from where it is — nothing is copied or uploaded.">🎵 Add audio file…</button>
+        <input type="file" id="ytFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.wma,.aif,.aiff" style="display:none;">
       </div>
       <div class="hint" id="ytError" style="color:var(--accent2); margin-top:8px;"></div>
       <div id="ytMain" style="display:none;">
         <div class="yt-title" id="ytTitle"></div>
-        <div class="yt-wrap"><div id="ytHost"></div></div>
+        <div class="yt-wrap" id="ytWrap"><div id="ytHost"></div></div>
+        <div class="yt-filebox" id="ytFileBox" style="display:none;"><div class="yt-fileicon">🎵</div><div class="hint" id="ytFileNote" style="margin:0;"></div><audio id="ytAudioEl" preload="auto"></audio></div>
         <div class="yt-bar" id="ytBar" title="Click to jump · drag the A and B handles to move them · drag across the bar to draw a new loop"><div class="yt-region" id="ytRegion"></div><div class="yt-mark" id="ytMarkA" data-l="A"></div><div class="yt-mark b" id="ytMarkB" data-l="B"></div><div class="yt-head" id="ytHead"></div></div>
         <div class="yt-time"><span id="ytTime">0:00.00</span> / <span id="ytDur">0:00.00</span><span id="ytCountDisp"></span></div>
         <div class="hint" style="font-size:11px; margin-top:2px;">Drag the <strong>A</strong> and <strong>B</strong> handles on the bar to move them (hold <strong>Shift</strong> for fine control), or drag across the bar to draw a new loop. Click the bar to jump there. For exact times, type them in the A and B boxes below.</div>
@@ -1086,7 +1091,7 @@
             <div class="yt-nudge"><button type="button" class="ac-zbtn" id="ytRateM5" title="5% slower">−5</button><button type="button" class="ac-zbtn" id="ytRateM1" title="1% slower">−1</button><input type="text" id="ytRate" value="100" inputmode="decimal" style="width:70px; text-align:center;" spellcheck="false" autocomplete="off"><button type="button" class="ac-zbtn" id="ytRateP1" title="1% faster">+1</button><button type="button" class="ac-zbtn" id="ytRateP5" title="5% faster">+5</button></div></div>
           <div class="field"><label>Presets</label>
             <div class="yt-nudge"><select id="ytRatePreset"><option value="custom">Custom</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option><option value="95">95%</option><option value="100" selected>100%</option><option value="110">110%</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select><button type="button" class="ac-zbtn" id="ytRateReset">Reset</button></div></div>
-          <div class="hint" style="flex:1; min-width:200px;">Type any speed from 25% to 200% — for example <em>95</em> for 95% speed (<em>0.95</em> works too). Pitch is kept as the speed changes; YouTube's player does the correction.</div>
+          <div class="hint" style="flex:1; min-width:200px;">Type any speed from 25% to 200% — for example <em>95</em> for 95% speed (<em>0.95</em> works too). Pitch is kept as the speed changes (YouTube's player, or your browser for an audio file, does the correction).</div>
         </div>
         <div class="hint" id="ytRateNote" style="color:var(--accent2); margin-top:4px;"></div>
 
@@ -1099,16 +1104,16 @@
             <select id="ytCountWhen"><option value="every" selected>Before every loop</option><option value="start">Only on ▶ Play loop</option></select></div>
           <div class="field"><label>Click volume</label><input type="range" id="ytVol" min="0.05" max="1" step="0.05" value="0.7"></div>
         </div>
-        <div class="hint" style="margin-top:6px;">The count-in clicks at the song's tempo, slowed or sped up along with the video, then the video restarts at A. Tap along with the video to find the tempo (the current speed is taken into account).</div>
+        <div class="hint" style="margin-top:6px;">The count-in clicks at the song's tempo, slowed or sped up along with the video or file, then it restarts at A. Tap along with the video to find the tempo (the current speed is taken into account).</div>
       </div>
 
       <div style="margin-top:24px;">
         <div class="row" style="justify-content:space-between; align-items:center; gap:8px;">
-          <div class="yt-sub" style="margin:0;">Recent videos &amp; saved loops</div>
+          <div class="yt-sub" style="margin:0;">Recent videos, audio files &amp; saved loops</div>
           <button type="button" class="ac-zbtn" id="ytImportBtn" title="Load a settings file saved with ⬇ Save to file">⬆ Load from file</button>
           <input type="file" id="ytImportFile" accept=".json,application/json" style="display:none;">
         </div>
-        <div class="hint" style="font-size:11px; margin:4px 0 10px;">Click a video to load it. The <strong>▸</strong> beside it opens its saved loops: keep as many as you like for one video — say one for the hard bar of a solo and one for the whole solo — and click one to bring it back. Videos that have saved loops stay in the list even after they drop out of the last 5.</div>
+        <div class="hint" style="font-size:11px; margin:4px 0 10px;">Click a video or audio file to load it (files are marked 🎵). The <strong>▸</strong> beside it opens its saved loops: keep as many as you like for one video — say one for the hard bar of a solo and one for the whole solo — and click one to bring it back. Videos that have saved loops stay in the list even after they drop out of the last 5.</div>
         <div id="ytRecent"></div>
         <div class="hint" id="ytSaveMsg" style="margin-top:6px; min-height:16px;"></div>
       </div>
@@ -1119,7 +1124,7 @@
           <button type="button" class="ac-zbtn" id="ytExportBtn" title="Write this video's saved loops to a file">⬇ Save to file</button>
         </div>
       </div>
-      <div class="hint" style="margin-top:14px; font-size:11px;">Video playback comes from YouTube's embedded player, loaded from youtube.com the first time you load a video. Loop points are checked about 30 times a second, so a loop can be a few hundredths of a second off.</div>
+      <div class="hint" style="margin-top:14px; font-size:11px;">Video playback comes from YouTube's embedded player, loaded from youtube.com the first time you load a video. Audio files play straight from where they are on your computer or network drive — nothing is copied or uploaded. If a file can\'t be reached it is marked Not found and you can point it at its new location. Loop points are checked about 30 times a second, so a loop can be a few hundredths of a second off.</div>
     </div>
   </div>
 
@@ -4913,9 +4918,10 @@ function acDecode(f, o){
   var YT_KEY = 'trackmaker_yt_recent', YT_MAX = 5;
   var ytPlayer = null, ytPlayerPromise = null, ytApiPromise = null, ytVideoId = null, ytTitleStr = '';
   var ytA = null, ytB = null, ytRate = 1, ytPendingRate = null, ytPollId = 0, ytCounting = false, ytCountTimers = [];
+  var ytYT = null, ytKind = 'youtube', ytFileUrl = null, ytFileState = 5, ytfDbP = null, ytfMem = {}, ytPickForId = null, YT_S = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
   var ytSaveTimer = 0, ytTaps = [], ytLastWrap = 0, ytCtx = null, ytPos = 0, ytState = 'cued', ytPosTick = 0, ytLoopHist = [], ytOpen = {}, ytDrag = null;
   const yt = {};
-  ['Url','LoadBtn','Error','Main','Title','Host','Bar','Region','MarkA','MarkB','Head','Time','Dur','CountDisp','LoopBtn','PlayLoopBtn','LoopOn','AIn','BIn','ANeg','APos','BNeg','BPos','ClearBtn','Rate','RatePreset','RateM5','RateM1','RateP1','RateP5','RateReset','RateNote','PlayPauseBtn','StopBtn','UndoBtn','SavedWrap','SaveRow','SaveHome','SaveName','SaveBtn','SaveMsg','ExportBtn','ImportBtn','ImportFile','Count','CountBpm','Tap','CountWhen','Vol','Recent'].forEach(k=>{
+  ['Url','LoadBtn','Error','Main','Title','Host','Bar','Region','MarkA','MarkB','Head','Time','Dur','CountDisp','LoopBtn','PlayLoopBtn','LoopOn','AIn','BIn','ANeg','APos','BNeg','BPos','ClearBtn','Rate','RatePreset','RateM5','RateM1','RateP1','RateP5','RateReset','RateNote','PlayPauseBtn','StopBtn','UndoBtn','SavedWrap','SaveRow','SaveHome','SaveName','SaveBtn','SaveMsg','ExportBtn','ImportBtn','ImportFile','Count','CountBpm','Tap','CountWhen','Vol','Recent','AddFileBtn','File','Wrap','FileBox','FileNote','AudioEl'].forEach(k=>{
     yt[k] = document.getElementById('yt' + k);
   });
 
@@ -4984,14 +4990,15 @@ function acDecode(f, o){
     ytPlayerPromise = ytLoadApi().then(()=> new Promise(resolve=>{
       const vars = { playsinline: 1, rel: 0, modestbranding: 1 };
       if(/^https?:$/.test(location.protocol)) vars.origin = location.origin;
-      ytPlayer = new YT.Player('ytHost', {
+      ytYT = ytPlayer = new YT.Player('ytHost', {
         videoId: videoId, playerVars: vars,
-        events: { onReady: ()=> resolve(ytPlayer), onStateChange: ytOnState, onPlaybackRateChange: ytOnRate, onError: ytOnError }
+        events: { onReady: ()=> resolve(ytYT), onStateChange: ytOnState, onPlaybackRateChange: ytOnRate, onError: ytOnError }
       });
     })).catch(err=>{ ytPlayerPromise = null; throw err; });
     return ytPlayerPromise;
   }
   function ytOnError(e){
+    if(e && e.target && e.target !== ytPlayer) return;
     const code = e && e.data, msgs = {
       2: 'That does not look like a valid YouTube video.',
       5: 'The player hit an HTML5 playback error — try again.',
@@ -5005,7 +5012,8 @@ function acDecode(f, o){
 
   // ----- player events -----
   function ytOnState(e){
-    const S = YT.PlayerState, st = e.data;
+    if(e && e.target && e.target !== ytPlayer) return;      // an event from the player that is not the one on screen
+    const S = YT_S, st = e.data;
     if(st === S.PLAYING){
       ytState = 'playing';
       if(ytCounting) ytCancelCount();                         // the user pressed play themselves during a count-in
@@ -5022,7 +5030,8 @@ function acDecode(f, o){
       if(ytLoopActive()) ytWrap();
     }
   }
-  function ytOnRate(){
+  function ytOnRate(e){
+    if(e && e.target && e.target !== ytPlayer) return;
     try{ ytRate = ytPlayer.getPlaybackRate(); }catch(e){ return; }
     ytRenderRate(); ytSaveSoon();
   }
@@ -5052,10 +5061,10 @@ function acDecode(f, o){
   function ytVerifyRate(want){
     let got, st;
     try{ got = ytPlayer.getPlaybackRate(); st = ytPlayer.getPlayerState(); }catch(e){ return; }
-    if(st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.PAUSED) return;   // not started yet: applied once it plays
+    if(st !== YT_S.PLAYING && st !== YT_S.PAUSED) return;   // not started yet: applied once it plays
     if(Math.abs(got - want) > 0.004){
       ytRate = got; ytPendingRate = null; ytRenderRate(); ytSaveSoon();
-      yt.RateNote.textContent = 'YouTube ran this video at ' + ytPct(got) + '% instead of ' + ytPct(want) + '% — it only allows certain speeds for this video.';
+      yt.RateNote.textContent = ytKind === 'file' ? 'Your browser played this file at ' + ytPct(got) + '% instead of ' + ytPct(want) + '%.' : 'YouTube ran this video at ' + ytPct(got) + '% instead of ' + ytPct(want) + '% — it only allows certain speeds for this video.';
     } else { yt.RateNote.textContent = ''; }
   }
   // "95", "95%", "0.95" and "1.1" are all understood (small numbers are taken as multipliers)
@@ -5086,7 +5095,7 @@ function acDecode(f, o){
     if(now - ytLastWrap < 400) return;                        // a seek takes a moment to show up in getCurrentTime
     ytLastWrap = now;
     if(parseInt(yt.Count.value) > 0 && yt.CountWhen.value === 'every') ytCountIn();
-    else { try{ ytPlayer.seekTo(ytA, true); if(ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) ytPlayer.playVideo(); }catch(e){} }
+    else { try{ ytPlayer.seekTo(ytA, true); if(ytPlayer.getPlayerState() !== YT_S.PLAYING) ytPlayer.playVideo(); }catch(e){} }
   }
 
   // ----- count-in -----
@@ -5245,7 +5254,7 @@ function acDecode(f, o){
     const stamp = id=> Math.max.apply(null, ytSavedFor(id).map(x=> x.ts || 0).concat([0]));
     const extra = Object.keys(savedAll).filter(id=> recentIds.indexOf(id) < 0 && ytSavedFor(id).length).sort((a, b)=> stamp(b) - stamp(a));
     if(!list.length && !extra.length){
-      const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'No videos yet — load one above and it will appear here.'; yt.Recent.appendChild(h); return;
+      const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Nothing yet — load a video or add an audio file above and it will appear here.'; yt.Recent.appendChild(h); return;
     }
     const mkBtn = (cls, txt, title, act, id, name)=>{ const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.title = title; b.dataset.act = act; b.dataset.id = id; if(name !== undefined) b.dataset.name = name; return b; };
     const addNode = (id, en)=>{
@@ -5253,11 +5262,14 @@ function acDecode(f, o){
       const row = document.createElement('div'); row.className = 'yt-rec';
       const arrow = mkBtn('yt-arrow', open ? '▾' : '▸', open ? 'Hide the saved loops' : 'Show the saved loops', 'toggle', id);
       arrow.setAttribute('aria-expanded', open ? 'true' : 'false'); row.appendChild(arrow);
-      const main = document.createElement('div'); main.className = 'yt-rec-main' + (id === ytVideoId ? ' current' : ''); main.dataset.act = 'video'; main.dataset.id = id; main.title = 'Load this video';
-      const t = document.createElement('div'); t.className = 'yt-rec-t'; t.textContent = (en && en.title) || titles[id] || ('youtu.be/' + id);
+      const main = document.createElement('div'); main.className = 'yt-rec-main' + (id === ytVideoId ? ' current' : ''); main.dataset.act = 'video'; main.dataset.id = id; main.title = ytIsFileId(id) ? 'Load this audio file' : 'Load this video';
+      const t = document.createElement('div'); t.className = 'yt-rec-t'; t.textContent = (ytIsFileId(id) ? '🎵 ' : '') + ((en && en.title) || titles[id] || (ytIsFileId(id) ? 'Audio file' : 'youtu.be/' + id));
       const sm = document.createElement('div'); sm.className = 'yt-rec-s';
       sm.textContent = (en ? ytVideoSummary(en) : 'not in the recent list') + (presets.length ? ' · ' + presets.length + ' saved loop' + (presets.length === 1 ? '' : 's') : '');
+      const miss = ytIsFileId(id) && ytMissAll()[id];
+      if(miss){ sm.textContent = '⚠ Not found — ' + sm.textContent; sm.style.color = 'var(--accent2)'; }
       main.appendChild(t); main.appendChild(sm); row.appendChild(main);
+      if(miss) row.appendChild(mkBtn('ac-zbtn', '🔍 Locate…', 'Pick this file again from where it is now', 'locate', id));
       row.appendChild(mkBtn('yt-rec-del', '✕', 'Remove this video' + (presets.length ? ' and its saved loops' : '') + ' from the list', 'rmvideo', id));
       node.appendChild(row);
       if(open){
@@ -5270,7 +5282,7 @@ function acDecode(f, o){
           km.appendChild(kt); km.appendChild(ks); kr.appendChild(km);
           kr.appendChild(mkBtn('yt-rec-del', '✕', 'Delete this saved loop', 'rmpreset', id, pr.name)); kids.appendChild(kr);
         });
-        if(!presets.length){ const h = document.createElement('div'); h.className = 'hint'; h.style.fontSize = '12px'; h.textContent = id === ytVideoId ? 'No saved loops for this video yet — set a loop, name it below and save it.' : 'No saved loops for this video.'; kids.appendChild(h); }
+        if(!presets.length){ const h = document.createElement('div'); h.className = 'hint'; h.style.fontSize = '12px'; h.textContent = id === ytVideoId ? 'No saved loops for this one yet — set a loop, name it below and save it.' : 'No saved loops for this one.'; kids.appendChild(h); }
         if(id === ytVideoId){ yt.SaveRow.style.display = 'flex'; kids.appendChild(yt.SaveRow); }
         node.appendChild(kids);
       }
@@ -5282,19 +5294,163 @@ function acDecode(f, o){
   }
   function ytRemoveVideo(id){
     const n = ytSavedFor(id).length;
-    if(n && !window.confirm('Remove this video and its ' + n + ' saved loop' + (n === 1 ? '' : 's') + '?')) return;
+    if(n && !window.confirm('Remove this entry and its ' + n + ' saved loop' + (n === 1 ? '' : 's') + '?')) return;
     ytWriteList(ytReadList().filter(x=> x.id !== id));
     if(n){ const all = ytSavedAll(); delete all[id]; ytSavedWrite(all); }
-    delete ytOpen[id]; ytRenderRecent(); yt.SaveMsg.textContent = 'Removed.';
+    delete ytOpen[id]; ytRenderRecent(); yt.SaveMsg.textContent = 'Removed.'; ytfGc();
   }
   async function ytLoadPresetFor(id, name){
     if(id !== ytVideoId){ const en = ytReadList().find(x=> x.id === id); await ytLoad(id, en || { title: ytTitles()[id] || '' }); }
     ytLoadSettings(name);
   }
 
-  // ----- loading a video -----
-  async function ytLoad(id, saved){
+
+  // ----- audio files: an <audio> element wrapped to look like the YouTube player, so every control below works on it unchanged -----
+  const ytFileP = {
+    isFile: true,
+    getCurrentTime(){ return yt.AudioEl.currentTime || 0; },
+    getDuration(){ return isFinite(yt.AudioEl.duration) ? yt.AudioEl.duration : 0; },
+    seekTo(t){ try{ yt.AudioEl.currentTime = Math.max(0, t); }catch(e){} },
+    playVideo(){ try{ const p = yt.AudioEl.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){} },
+    pauseVideo(){ try{ yt.AudioEl.pause(); }catch(e){} },
+    getPlaybackRate(){ return yt.AudioEl.playbackRate; },
+    setPlaybackRate(r){ yt.AudioEl.defaultPlaybackRate = r; yt.AudioEl.playbackRate = r; },
+    getPlayerState(){ return ytFileState; },
+    getVideoData(){ return null; }
+  };
+  ['preservesPitch', 'mozPreservesPitch', 'webkitPreservesPitch'].forEach(k=>{ try{ if(k in yt.AudioEl) yt.AudioEl[k] = true; }catch(e){} });
+  function ytFileSetState(st){ ytFileState = st; if(ytPlayer === ytFileP) ytOnState({ data: st, target: ytFileP }); }
+  yt.AudioEl.addEventListener('playing', ()=> ytFileSetState(YT_S.PLAYING));
+  yt.AudioEl.addEventListener('pause', ()=>{ if(!yt.AudioEl.ended) ytFileSetState(YT_S.PAUSED); });
+  yt.AudioEl.addEventListener('ended', ()=> ytFileSetState(YT_S.ENDED));
+  yt.AudioEl.addEventListener('ratechange', ()=>{ if(ytPlayer === ytFileP) ytOnRate({ target: ytFileP }); });
+  yt.AudioEl.addEventListener('loadedmetadata', ()=>{
+    if(ytPlayer !== ytFileP) return;
+    const d = yt.AudioEl.duration || 0;
+    if(ytPos > 0 && (!d || ytPos < d - 1)){ try{ yt.AudioEl.currentTime = ytPos; }catch(e){} }   // pick up where it was left
+    ytFileSetState(YT_S.CUED);
+  });
+  yt.AudioEl.addEventListener('error', ()=>{ if(ytPlayer === ytFileP && yt.AudioEl.getAttribute('src')) yt.Error.textContent = 'This browser could not play that audio file.'; });
+
+  function ytIsFileId(id){ return typeof id === 'string' && id.indexOf('file:') === 0; }
+  // the same name and size always give the same id, so adding a file again finds its saved loops
+  function ytFileId(f){
+    const str = f.name + '|' + f.size; let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for(let i = 0; i < str.length; i++){ const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return 'file:' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  // Audio files are NOT copied. What is remembered (IndexedDB) is a handle to the file where it lives (Chrome / Edge); it is read again on demand.
+  var YT_MISS_KEY = 'trackmaker_yt_missing_v1';
+  function ytMissAll(){ try{ const o = JSON.parse(localStorage.getItem(YT_MISS_KEY) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; }catch(e){ return {}; } }
+  function ytSetMissing(id, on){ const o = ytMissAll(); if(!!o[id] === !!on) return; if(on) o[id] = 1; else delete o[id]; try{ localStorage.setItem(YT_MISS_KEY, JSON.stringify(o)); }catch(e){} }
+  function ytfDb(){
+    if(!ytfDbP) ytfDbP = new Promise((res, rej)=>{
+      if(typeof indexedDB === 'undefined'){ rej(new Error('This browser has no local storage.')); return; }
+      const r = indexedDB.open('trackmaker_loopfiles', 1);
+      r.onupgradeneeded = ()=>{ r.result.createObjectStore('files', { keyPath: 'id' }); };
+      r.onsuccess = ()=> res(r.result);
+      r.onerror = ()=> rej(r.error || new Error('Could not open the browser storage.'));
+    }).catch(err=>{ ytfDbP = null; throw err; });
+    return ytfDbP;
+  }
+  function ytfTx(mode, fn){
+    return ytfDb().then(db=> new Promise((res, rej)=>{
+      const tx = db.transaction('files', mode), req = fn(tx.objectStore('files'));
+      tx.oncomplete = ()=> res(req ? req.result : undefined);
+      tx.onerror = ()=> rej(tx.error || new Error('Storage error'));
+      tx.onabort = ()=> rej(tx.error || new Error('Storage was refused.'));
+    }));
+  }
+  function ytfPut(id, name, size, handle){ return ytfTx('readwrite', st=> st.put({ id: id, name: name, size: size, handle: handle, ts: Date.now() })); }
+  function ytfGet(id){ return ytfTx('readonly', st=> st.get(id)); }
+  // tidy: forget locations that are no longer in the recent list or behind a saved loop (and delete any audio copies an earlier version stored)
+  async function ytfGc(){
+    try{
+      const recs = (await ytfTx('readonly', st=> st.getAll())) || [];
+      const recent = ytReadList().map(x=> x.id);
+      const wanted = id=> recent.indexOf(id) >= 0 || ytSavedFor(id).length > 0 || id === ytVideoId;
+      for(const r of recs){ if(r.blob || !wanted(r.id)) await ytfTx('readwrite', st=> st.delete(r.id)); }
+    }catch(e){}
+    const miss = ytMissAll(); let ch = false;
+    Object.keys(miss).forEach(id=>{ if(!ytReadList().some(x=> x.id === id) && !ytSavedFor(id).length){ delete miss[id]; ch = true; } });
+    if(ch){ try{ localStorage.setItem(YT_MISS_KEY, JSON.stringify(miss)); }catch(e){} }
+  }
+  // get the file again: one picked this session, else read it from the remembered location
+  async function ytResolveFile(id){
+    if(ytfMem[id]){
+      try{ await ytfMem[id].slice(0, 1).arrayBuffer(); return { file: ytfMem[id] }; }catch(e){ delete ytfMem[id]; }
+    }
+    let rec = null; try{ rec = await ytfGet(id); }catch(e){}
+    if(!rec || !rec.handle) return { why: 'Track Maker does not know where it is any more' };
+    const h = rec.handle;
+    try{
+      let perm = h.queryPermission ? await h.queryPermission({ mode: 'read' }) : 'granted';
+      if(perm !== 'granted' && h.requestPermission) perm = await h.requestPermission({ mode: 'read' });
+      if(perm !== 'granted') return { why: 'permission to read it was not given' };
+      const f = await h.getFile();
+      await f.slice(0, 1).arrayBuffer();                       // really readable (a lost network drive fails here)
+      return { file: f };
+    }catch(e){ return { why: e && e.name === 'NotFoundError' ? 'it is no longer at its last location (moved, renamed or deleted)' : 'it could not be reached — a network drive may be offline' }; }
+  }
+  function ytSetKind(file, blob){
+    ytKind = file ? 'file' : 'youtube';
+    yt.Wrap.style.display = file ? 'none' : ''; yt.FileBox.style.display = file ? '' : 'none';
+    if(file) yt.FileNote.textContent = 'Playing this audio file straight from where it is stored' + (blob && blob.size ? ' (' + btFmtSize(blob.size) + ')' : '') + ' — nothing is copied or uploaded.';
+  }
+  function ytAttachFile(blob){
+    if(ytFileUrl){ try{ URL.revokeObjectURL(ytFileUrl); }catch(e){} }
+    ytFileUrl = URL.createObjectURL(blob);
+    ytPlayer = ytFileP; ytFileState = YT_S.CUED;
+    yt.AudioEl.src = ytFileUrl; yt.AudioEl.defaultPlaybackRate = ytRate;
+    try{ yt.AudioEl.load(); }catch(e){}
+    yt.AudioEl.playbackRate = ytRate;                           // load() puts the speed back to normal, so set it again
+  }
+  // f = the File, handle = where it lives (null in browsers that cannot remember), forceId = relinking an entry that was Not found
+  async function ytLoadFileObj(f, handle, forceId){
     yt.Error.textContent = '';
+    if(!/^audio\//.test(f.type || '') && !/\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|wma|aif|aiff|webm|mp4)$/i.test(f.name)){ yt.Error.textContent = 'That doesn\'t look like an audio file (mp3, wav, m4a, ogg, flac…).'; return; }
+    const id = forceId || ytFileId(f);
+    ytfMem[id] = f;
+    if(handle){ try{ await ytfPut(id, f.name, f.size, handle); }catch(e){} }
+    const saved = ytReadList().find(x=> x.id === id) || { title: ytTitles()[id] || f.name };
+    const ok = await ytLoad(id, saved, f);
+    if(ok && !handle) yt.SaveMsg.textContent = 'This browser can\'t remember where a file is (Chrome and Edge can), so add it again next time you open Track Maker.';
+  }
+  async function ytPickAudio(forId){
+    ytAudio(); yt.Error.textContent = '';
+    if(typeof window.showOpenFilePicker === 'function'){
+      const base = { multiple: false, types: [{ description: 'Audio files', accept: { 'audio/*': ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.flac', '.wma', '.aif', '.aiff'] } }] };
+      let start = null; if(forId){ try{ const r = await ytfGet(forId); start = r && r.handle; }catch(e){} }
+      let h = null;
+      for(const withStart of (start ? [true, false] : [false])){
+        try{ h = (await window.showOpenFilePicker(withStart ? Object.assign({ startIn: start }, base) : base))[0]; break; }
+        catch(e){ if(e && e.name === 'AbortError') return; }
+      }
+      if(!h){ yt.Error.textContent = 'Could not open the file picker.'; return; }
+      try{ ytLoadFileObj(await h.getFile(), h, forId); }catch(e){ yt.Error.textContent = 'Could not read that file.'; }
+      return;
+    }
+    ytPickForId = forId || null; yt.File.click();            // browsers without the file-handle API
+  }
+  yt.AddFileBtn.addEventListener('click', ()=> ytPickAudio(null));
+  yt.File.addEventListener('change', ()=>{ const f = yt.File.files && yt.File.files[0], id = ytPickForId; yt.File.value = ''; ytPickForId = null; if(f) ytLoadFileObj(f, null, id); });
+
+  // ----- loading a video or an audio file -----
+  async function ytLoad(id, saved, fileBlob){
+    yt.Error.textContent = '';
+    const isFile = ytIsFileId(id);
+    if(isFile && !fileBlob){
+      const r = await ytResolveFile(id);
+      if(!r.file){
+        ytSetMissing(id, true); ytRenderRecent();
+        yt.Error.textContent = 'Not found: \u201c' + ((saved && saved.title) || ytTitles()[id] || 'that audio file') + '\u201d \u2014 ' + r.why + '. If it was on a network drive, reconnect the drive and click it again; otherwise press \ud83d\udd0d Locate\u2026 beside it in the list to pick it from its new place (its saved loops stay).';
+        return false;
+      }
+      fileBlob = r.file;
+    }
+    if(isFile) ytSetMissing(id, false);
     clearTimeout(ytSaveTimer); ytSave(false);                  // keep the video we are leaving up to date
     ytStopAll(); ytCancelCount();
     ytVideoId = id; ytTitleStr = (saved && saved.title) || '';
@@ -5310,20 +5466,23 @@ function acDecode(f, o){
       if(saved.countBpm) yt.CountBpm.value = saved.countBpm;
       if(saved.countWhen) yt.CountWhen.value = saved.countWhen;
     }
-    yt.Url.value = 'https://youtu.be/' + id;
+    yt.Url.value = isFile ? '' : 'https://youtu.be/' + id;
+    ytSetKind(isFile, fileBlob);
     yt.Main.style.display = '';
     yt.Title.textContent = ytTitleStr || 'Loading…';
     yt.Head.style.left = '0%'; yt.Time.textContent = '0:00.00'; yt.Dur.textContent = '';
     ytRenderLoop(); ytRenderRate(); yt.RateNote.textContent = ''; ytRenderSaved();
     try{
-      if(ytPlayer && ytPlayer.cueVideoById){ ytPlayer.cueVideoById(ytPos > 0 ? { videoId: id, startSeconds: ytPos } : id); }
-      else { await ytEnsurePlayer(id); if(ytPos > 0 && ytPlayer && ytPlayer.cueVideoById) ytPlayer.cueVideoById({ videoId: id, startSeconds: ytPos }); }
+      if(isFile) ytAttachFile(fileBlob);
+      else if(ytYT && ytYT.cueVideoById){ ytPlayer = ytYT; ytYT.cueVideoById(ytPos > 0 ? { videoId: id, startSeconds: ytPos } : id); }
+      else { ytPlayer = null; await ytEnsurePlayer(id); ytPlayer = ytYT; if(ytPos > 0 && ytYT && ytYT.cueVideoById) ytYT.cueVideoById({ videoId: id, startSeconds: ytPos }); }
     }catch(err){
       yt.Error.textContent = err.message || String(err);
       if(!ytPlayer) yt.Main.style.display = 'none';
-      return;
+      return false;
     }
-    ytSave(true);
+    ytSave(true); ytfGc();
+    return true;
   }
   function ytLoadFromInput(){
     ytAudio();
@@ -5343,7 +5502,7 @@ function acDecode(f, o){
   function ytTogglePlay(){
     if(!ytPlayer) return;
     if(ytCounting){ ytCancelCount(); try{ ytPlayer.pauseVideo(); }catch(e){} return; }        // during a count-in: cancel it
-    try{ if(ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) ytPlayer.pauseVideo(); else ytPlayer.playVideo(); }catch(e){}
+    try{ if(ytPlayer.getPlayerState() === YT_S.PLAYING) ytPlayer.pauseVideo(); else ytPlayer.playVideo(); }catch(e){}
   }
   // stops and waits at the start of the loop (or the start of the video when there is no loop)
   function ytStop(){
@@ -5463,7 +5622,7 @@ function acDecode(f, o){
   yt.ExportBtn.addEventListener('click', ()=>{
     if(!ytVideoId) return;
     const doc = { format: 'trackmaker-youtube-loop', version: 1, app: APP_VERSION, saved: new Date().toISOString(),
-                  video: { id: ytVideoId, title: ytTitleStr, url: 'https://youtu.be/' + ytVideoId }, current: ytCurrentSettings(), presets: ytSavedFor(ytVideoId) };
+                  video: ytIsFileId(ytVideoId) ? { id: ytVideoId, title: ytTitleStr, file: true } : { id: ytVideoId, title: ytTitleStr, url: 'https://youtu.be/' + ytVideoId }, current: ytCurrentSettings(), presets: ytSavedFor(ytVideoId) };
     const blob = new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' });
     const base = (ytTitleStr || ytVideoId).replace(/[^\w\- ]+/g, '_').trim().replace(/\s+/g, '-').slice(0, 50) || ytVideoId;
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = base + '.youtube-loop.json';
@@ -5477,7 +5636,7 @@ function acDecode(f, o){
       let doc; try{ doc = JSON.parse(await f.text()); }catch(e){ throw new Error('that file isn\'t valid JSON'); }
       if(!doc || doc.format !== 'trackmaker-youtube-loop') throw new Error('that isn\'t a Track Maker YouTube Loop file');
       if(!(doc.version >= 1) || doc.version > 1) throw new Error('it was saved by a newer version of Track Maker');
-      const id = doc.video && doc.video.id; if(typeof id !== 'string' || !/^[\w-]{11}$/.test(id)) throw new Error('the file has no valid video in it');
+      const id = doc.video && doc.video.id; if(typeof id !== 'string' || !(/^[\w-]{11}$/.test(id) || /^file:[0-9a-z]{6,14}$/.test(id))) throw new Error('the file has no valid video or audio file in it');
       const all = ytSavedAll(), list = Array.isArray(all[id]) ? all[id] : [];
       let merged = 0;
       (Array.isArray(doc.presets) ? doc.presets : []).forEach(p=>{
@@ -5487,7 +5646,12 @@ function acDecode(f, o){
       });
       while(list.length > 30) list.shift();
       if(list.length) all[id] = list; ytSavedWrite(all);
-      await ytLoad(id, Object.assign({ title: (doc.video.title || '').toString().slice(0, 200) }, ytCleanSettings(doc.current)));
+      const ttl = (doc.video.title || '').toString().slice(0, 200);
+      if(ytIsFileId(id)){
+        let have = null; try{ have = await ytfGet(id); }catch(e){}
+        if(!have){ ytRememberTitle(id, ttl); ytRenderRecent(); yt.SaveMsg.textContent = 'Added ' + merged + ' saved loop' + (merged === 1 ? '' : 's') + ' for the audio file' + (ttl ? ' "' + ttl.slice(0, 80) + '"' : '') + ' — add that file with "Add audio file…" to use them.'; return; }
+      }
+      await ytLoad(id, Object.assign({ title: ttl }, ytCleanSettings(doc.current)));
       yt.SaveMsg.textContent = 'Loaded the settings file' + (doc.video.title ? ' for "' + String(doc.video.title).slice(0, 80) + '"' : '') + ' — ' + merged + ' saved setting' + (merged === 1 ? '' : 's') + ' added.';
     }catch(err){ yt.SaveMsg.textContent = 'Could not load that file: ' + (err && err.message ? err.message : err) + '.'; }
   });
@@ -5575,10 +5739,11 @@ function acDecode(f, o){
     if(act === 'toggle'){ ytOpen[id] = !ytIsOpen(id); ytRenderRecent(); }
     else if(act === 'video'){ const en = ytReadList().find(x=> x.id === id); ytLoad(id, en || { title: ytTitles()[id] || '' }); }
     else if(act === 'rmvideo') ytRemoveVideo(id);
+    else if(act === 'locate') ytPickAudio(id);
     else if(act === 'preset') ytLoadPresetFor(id, b.dataset.name);
     else if(act === 'rmpreset'){
       const all = ytSavedAll(); all[id] = ytSavedFor(id).filter(x=> x.name !== b.dataset.name); if(!all[id].length) delete all[id];
-      ytSavedWrite(all); ytRenderRecent(); yt.SaveMsg.textContent = 'Deleted "' + b.dataset.name + '".';
+      ytSavedWrite(all); ytRenderRecent(); yt.SaveMsg.textContent = 'Deleted "' + b.dataset.name + '".'; ytfGc();
     }
   });
   ytRenderRecent();
@@ -6625,7 +6790,7 @@ function acDecode(f, o){
 
   // ---------------- Help modal ----------------
   // Version reflects the date this file was generated/updated — bump it on every new revision.
-  const APP_VERSION = '2026.12.02.1';
+  const APP_VERSION = '2026.12.02.3';
 
   const TAB_OVERVIEW = {
     drone: 'Sustains a chord that loops until stopped — good for pads, ambient backing, or holding a tonal center.',
@@ -6636,7 +6801,7 @@ function acDecode(f, o){
     circle: 'An interactive circle of fifths: pick a key to see its signature, related keys and chords, hear them, practise the scale, set the sequencer key, or add common progressions to the Chord Sequencer.',
     finder: 'Click notes anywhere on a 24-fret fretboard and it finds every chord and scale that contains them — a reverse lookup for working out what you\'re playing.',
     backing: 'Play a backing track from a file, a network drive or a link (YouTube, Spotify, direct audio link). The last 20 are kept in a history; drag tracks into a set list and play it with a pause between tracks.',
-    ytloop: 'Load a YouTube video, mark a section with A and B, and loop it at any speed from 25% to 200% (pitch stays the same) with an optional count-in. Your last 5 videos and their settings are remembered.',
+    ytloop: 'Load a YouTube video or an audio file from your computer, mark a section with A and B, and loop it at any speed from 25% to 200% (pitch stays the same) with an optional count-in. Your last 5 videos or files and their settings are remembered.',
     audiochords: 'Load an audio file and Track Maker estimates its tempo and chord changes, then sends them to the Chord Sequencer as a first draft to tidy up.'
   };
 
@@ -6729,10 +6894,11 @@ function acDecode(f, o){
       <p style="color:var(--text-dim);">YouTube and Spotify play inside their own embedded players, so they need an internet connection, and the volume slider doesn't control Spotify. Spotify's embed plays 30-second previews unless you are logged in to Spotify in this browser (Spotify support is experimental). If a track fails during a set list, the error is shown and the list carries on with the next track. Some browsers refuse to start a track on their own without a click; if so, press Play.</p>
     `,
     ytloop: `
-      <h4>YouTube Loop</h4>
-      <p>Practise along with a YouTube video: loop a tricky section, slow it down without changing the pitch, and get counted in before each pass. Nothing is uploaded — the video plays in YouTube's own embedded player.</p>
+      <h4>YouTube / Audio Loop</h4>
+      <p>Practise along with a YouTube video or an audio file: loop a tricky section, slow it down without changing the pitch, and get counted in before each pass. Nothing is uploaded — a video plays in YouTube's own embedded player and an audio file plays in your browser.</p>
       <ul>
         <li><strong>Load</strong> — paste a video link (youtube.com/watch?v=…, youtu.be/…, Shorts and embed links all work) and press Load or Enter.</li>
+        <li><strong>🎵 Add audio file…</strong> — pick an mp3, wav, m4a, ogg or flac from your computer. Every control below works the same way on it. Nothing is copied: Track Maker remembers where the file is (Chrome and Edge can do this; in other browsers you have to add the file again each session) and plays it from there. When you load it again from the recent list the browser may ask permission to read it. If the file can\'t be reached — moved, renamed, or a network drive that has dropped off — it is marked <strong>⚠ Not found</strong>; reconnect the drive and click it again, or press <strong>🔍 Locate…</strong> to pick it from its new place, and its saved loops carry on. Saved-loop files exported from an audio file hold the loops only, not the audio.</li>
         <li><strong>Play / pause, Stop, Restart loop</strong> — <strong>Stop</strong> pauses and waits at the start of the loop (or the start of the video if there is no loop), so Play starts from there. <strong>Restart loop</strong> jumps back to A and plays, with the count-in if it is on.</li>
         <li><strong>Loop button</strong> — press once at the start of the section (A), a second time at the end (B), and a third time to clear both. The video then repeats from A each time it reaches B. <strong>Loop A–B</strong> switches the repeating off without losing your points. If you clear or change the loop by mistake, <strong>↶ Undo loop change</strong> (or Ctrl+Z) puts it back.</li>
         <li><strong>Keyboard</strong> (on this tab, when you're not typing in a box) — <strong>Space</strong> play / pause · <strong>S</strong> stop · <strong>R</strong> restart the loop · <strong>A</strong> / <strong>B</strong> set the loop start / end at the current spot · <strong>← →</strong> jump 2 seconds (hold Shift for 10) · <strong>↑ ↓</strong> change the speed by 5% · <strong>Ctrl+Z</strong> undo a loop change.</li>
@@ -6811,7 +6977,7 @@ function acDecode(f, o){
         '<div><strong>Finder</strong> — ' + TAB_OVERVIEW.finder + '</div>' +
         '<div><strong>Circle of Fifths</strong> — ' + TAB_OVERVIEW.circle + '</div>' +
         '<div style="margin:10px 0 4px;"><strong style="color:var(--text);">Audio Tools</strong></div>' +
-        '<div><strong>YouTube Loop</strong> — ' + TAB_OVERVIEW.ytloop + '</div>' +
+        '<div><strong>YouTube / Audio Loop</strong> — ' + TAB_OVERVIEW.ytloop + '</div>' +
         '<div><strong>Backing Tracks</strong> — ' + TAB_OVERVIEW.backing + '</div>' +
         '<div><strong>Audio → Chords</strong> — ' + TAB_OVERVIEW.audiochords + '</div>' +
       '</div>';
