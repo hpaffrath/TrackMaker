@@ -300,10 +300,15 @@
   .yt-title{ font-size:14px; color:var(--text); margin:14px 0 8px; font-weight:600; }
   .yt-wrap{ position:relative; width:100%; max-width:760px; aspect-ratio:16/9; background:#000; border-radius:8px; overflow:hidden; }
   .yt-wrap iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
-  .yt-bar{ position:relative; height:30px; max-width:760px; margin-top:10px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; cursor:pointer; overflow:hidden; }
+  .yt-bar{ position:relative; height:30px; max-width:760px; margin-top:10px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; }
   .yt-region{ position:absolute; top:0; bottom:0; background:var(--accent); opacity:.3; display:none; }
-  .yt-mark{ position:absolute; top:0; bottom:0; width:2px; background:var(--accent); display:none; font-size:10px; font-weight:700; color:var(--accent); }
-  .yt-mark::after{ content:attr(data-l); position:absolute; top:1px; left:4px; }
+  /* the A and B handles: a wide invisible grab area around a thin line, with the label beside it */
+  .yt-mark{ position:absolute; top:-4px; bottom:-4px; width:16px; margin-left:-8px; display:none; cursor:ew-resize; z-index:2; font-size:10px; font-weight:700; color:var(--accent); }
+  .yt-mark::before{ content:''; position:absolute; left:6px; width:4px; top:2px; bottom:2px; border-radius:2px; background:var(--accent); }
+  .yt-mark::after{ content:attr(data-l); position:absolute; top:5px; left:14px; white-space:nowrap; pointer-events:none; }
+  .yt-mark.b::after{ left:auto; right:14px; }
+  .yt-mark:hover::before, .yt-mark.dragging::before{ left:5px; width:6px; background:var(--text); }
+  .yt-mark.dragging{ color:var(--text); }
   .yt-head{ position:absolute; top:0; bottom:0; width:2px; background:var(--text); left:0; pointer-events:none; }
   .yt-time{ font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--text-dim); margin-top:6px; }
   #ytCountDisp{ margin-left:14px; font-size:20px; font-weight:700; color:var(--accent); }
@@ -1052,8 +1057,9 @@
       <div id="ytMain" style="display:none;">
         <div class="yt-title" id="ytTitle"></div>
         <div class="yt-wrap"><div id="ytHost"></div></div>
-        <div class="yt-bar" id="ytBar" title="Click to jump"><div class="yt-region" id="ytRegion"></div><div class="yt-mark" id="ytMarkA" data-l="A"></div><div class="yt-mark" id="ytMarkB" data-l="B"></div><div class="yt-head" id="ytHead"></div></div>
+        <div class="yt-bar" id="ytBar" title="Click to jump · drag the A and B handles to move them · drag across the bar to draw a new loop"><div class="yt-region" id="ytRegion"></div><div class="yt-mark" id="ytMarkA" data-l="A"></div><div class="yt-mark b" id="ytMarkB" data-l="B"></div><div class="yt-head" id="ytHead"></div></div>
         <div class="yt-time"><span id="ytTime">0:00.00</span> / <span id="ytDur">0:00.00</span><span id="ytCountDisp"></span></div>
+        <div class="hint" style="font-size:11px; margin-top:2px;">Drag the <strong>A</strong> and <strong>B</strong> handles on the bar to move them (hold <strong>Shift</strong> for fine control), or drag across the bar to draw a new loop. Click the bar to jump there. For exact times, type them in the A and B boxes below.</div>
 
         <div class="row" style="margin-top:14px;">
           <button class="btn btn-primary" id="ytPlayPauseBtn" title="Play / pause (Space)">⏯ Play / pause</button>
@@ -4907,7 +4913,7 @@ function acDecode(f, o){
   var YT_KEY = 'trackmaker_yt_recent', YT_MAX = 5;
   var ytPlayer = null, ytPlayerPromise = null, ytApiPromise = null, ytVideoId = null, ytTitleStr = '';
   var ytA = null, ytB = null, ytRate = 1, ytPendingRate = null, ytPollId = 0, ytCounting = false, ytCountTimers = [];
-  var ytSaveTimer = 0, ytTaps = [], ytLastWrap = 0, ytCtx = null, ytPos = 0, ytState = 'cued', ytPosTick = 0, ytLoopHist = [], ytOpen = {};
+  var ytSaveTimer = 0, ytTaps = [], ytLastWrap = 0, ytCtx = null, ytPos = 0, ytState = 'cued', ytPosTick = 0, ytLoopHist = [], ytOpen = {}, ytDrag = null;
   const yt = {};
   ['Url','LoadBtn','Error','Main','Title','Host','Bar','Region','MarkA','MarkB','Head','Time','Dur','CountDisp','LoopBtn','PlayLoopBtn','LoopOn','AIn','BIn','ANeg','APos','BNeg','BPos','ClearBtn','Rate','RatePreset','RateM5','RateM1','RateP1','RateP5','RateReset','RateNote','PlayPauseBtn','StopBtn','UndoBtn','SavedWrap','SaveRow','SaveHome','SaveName','SaveBtn','SaveMsg','ExportBtn','ImportBtn','ImportFile','Count','CountBpm','Tap','CountWhen','Vol','Recent'].forEach(k=>{
     yt[k] = document.getElementById('yt' + k);
@@ -5133,6 +5139,10 @@ function acDecode(f, o){
     yt.MarkB.style.display = (dur > 0 && ytB !== null) ? 'block' : 'none';
     if(dur > 0 && ytA !== null) yt.MarkA.style.left = pct(ytA);
     if(dur > 0 && ytB !== null) yt.MarkB.style.left = pct(ytB);
+    yt.MarkA.dataset.l = (ytDrag && ytDrag.moved && ytDrag.mode !== 'b') ? 'A ' + ytFmt(ytA) : 'A';
+    yt.MarkB.dataset.l = (ytDrag && ytDrag.moved && ytDrag.mode !== 'a') ? 'B ' + ytFmt(ytB) : 'B';
+    yt.MarkA.classList.toggle('dragging', !!(ytDrag && ytDrag.moved && ytDrag.mode === 'a'));
+    yt.MarkB.classList.toggle('dragging', !!(ytDrag && ytDrag.moved && ytDrag.mode === 'b'));
     const both = dur > 0 && ytA !== null && ytB !== null && ytB > ytA;
     yt.Region.style.display = both ? 'block' : 'none';
     if(both){ yt.Region.style.left = pct(ytA); yt.Region.style.width = (Math.min(100, ytB / dur * 100) - Math.min(100, ytA / dur * 100)) + '%'; }
@@ -5509,12 +5519,56 @@ function acDecode(f, o){
       if(bpm >= 30 && bpm <= 300){ yt.CountBpm.value = Math.round(bpm * 10) / 10; ytSaveSoon(); }
     }
   });
-  yt.Bar.addEventListener('click', e=>{
-    const d = ytDuration(); if(!ytPlayer || !d) return;
-    const r = yt.Bar.getBoundingClientRect();
-    try{ ytPlayer.seekTo(Math.max(0, Math.min(d, (e.clientX - r.left) / r.width * d)), true); }catch(_){}
+  // ----- the timeline bar: click to jump, drag a handle to move A or B, drag across the bar to draw a loop -----
+  function ytBarTime(clientX){
+    const r = yt.Bar.getBoundingClientRect(), d = ytDuration();
+    if(!r.width || !d) return null;
+    return Math.max(0, Math.min(d, (clientX - r.left) / r.width * d));
+  }
+  const ytR2 = v=> Math.round(v * 100) / 100;
+  function ytJumpTo(t){
+    try{ ytPlayer.seekTo(t, true); }catch(_){}
+    if(ytState === 'cued') ytPos = t;
     ytTick();
+  }
+  yt.Bar.addEventListener('pointerdown', e=>{
+    if(!ytPlayer || (e.button !== undefined && e.button !== 0)) return;
+    const d = ytDuration(), r = yt.Bar.getBoundingClientRect(); if(!d || !r.width) return;
+    const mk = e.target.closest && e.target.closest('.yt-mark');
+    ytDrag = { mode: mk ? (mk === yt.MarkA ? 'a' : 'b') : 'new', startX: e.clientX, anchorX: e.clientX, w: r.width, dur: d, moved: false, shift: !!e.shiftKey, anchorT: mk ? (mk === yt.MarkA ? ytA : ytB) : ytBarTime(e.clientX) };
+    if(mk) e.preventDefault();                                   // no text selection or native dragging
+    document.addEventListener('pointermove', ytDragMove); document.addEventListener('pointerup', ytDragEnd); document.addEventListener('pointercancel', ytDragEnd);
   });
+  function ytDragMove(e){
+    const g = ytDrag; if(!g) return;
+    if(!g.moved){ if(Math.abs(e.clientX - g.startX) < 5) return; g.moved = true; ytLoopSnap(); }   // the whole drag is one undo step
+    if(g.mode === 'new'){
+      const t1 = ytBarTime(e.clientX); if(t1 === null) return;
+      let a = Math.min(g.anchorT, t1), b = Math.max(g.anchorT, t1);
+      if(b - a < 0.1){ b = Math.min(g.dur, a + 0.1); a = Math.max(0, b - 0.1); }
+      ytA = ytR2(a); ytB = ytR2(b);
+    } else {
+      if(!!e.shiftKey !== g.shift){ g.shift = !!e.shiftKey; g.anchorX = e.clientX; g.anchorT = g.mode === 'a' ? ytA : ytB; }   // re-anchor so the handle doesn't jump when Shift is pressed or released
+      let t = g.anchorT + (e.clientX - g.anchorX) / g.w * g.dur * (g.shift ? 0.1 : 1);
+      if(g.mode === 'a'){ t = Math.max(0, Math.min(ytB !== null ? ytB - 0.1 : g.dur, t)); ytA = ytR2(t); }
+      else { t = Math.min(g.dur, Math.max(ytA !== null ? ytA + 0.1 : 0, t)); ytB = ytR2(t); }
+    }
+    yt.Error.textContent = ''; ytRenderLoop();
+  }
+  function ytDragEnd(e){
+    const g = ytDrag; ytDrag = null;
+    document.removeEventListener('pointermove', ytDragMove); document.removeEventListener('pointerup', ytDragEnd); document.removeEventListener('pointercancel', ytDragEnd);
+    if(!g) return;
+    if(!g.moved){
+      if(e.type === 'pointercancel') return;
+      if(g.mode === 'a' && ytA !== null) ytJumpTo(ytA);          // a plain click on a handle jumps to it
+      else if(g.mode === 'b' && ytB !== null) ytJumpTo(ytB);
+      else { const t = ytBarTime(e.clientX !== undefined ? e.clientX : g.startX); if(t !== null) ytJumpTo(t); }
+      return;
+    }
+    ytRenderLoop(); ytSaveSoon();
+    yt.SaveMsg.textContent = (ytA !== null && ytB !== null) ? 'Loop ' + ytFmt(ytA) + ' → ' + ytFmt(ytB) + ' — type exact times in the A and B boxes to fine-tune, or ↶ undo.' : '';
+  }
   yt.Recent.addEventListener('click', e=>{
     const b = e.target.closest('[data-act]'); if(!b) return;
     const id = b.dataset.id, act = b.dataset.act;
@@ -6571,7 +6625,7 @@ function acDecode(f, o){
 
   // ---------------- Help modal ----------------
   // Version reflects the date this file was generated/updated — bump it on every new revision.
-  const APP_VERSION = '2026.11.29.2';
+  const APP_VERSION = '2026.12.02.1';
 
   const TAB_OVERVIEW = {
     drone: 'Sustains a chord that loops until stopped — good for pads, ambient backing, or holding a tonal center.',
@@ -6683,7 +6737,8 @@ function acDecode(f, o){
         <li><strong>Loop button</strong> — press once at the start of the section (A), a second time at the end (B), and a third time to clear both. The video then repeats from A each time it reaches B. <strong>Loop A–B</strong> switches the repeating off without losing your points. If you clear or change the loop by mistake, <strong>↶ Undo loop change</strong> (or Ctrl+Z) puts it back.</li>
         <li><strong>Keyboard</strong> (on this tab, when you're not typing in a box) — <strong>Space</strong> play / pause · <strong>S</strong> stop · <strong>R</strong> restart the loop · <strong>A</strong> / <strong>B</strong> set the loop start / end at the current spot · <strong>← →</strong> jump 2 seconds (hold Shift for 10) · <strong>↑ ↓</strong> change the speed by 5% · <strong>Ctrl+Z</strong> undo a loop change.</li>
         <li><strong>Saved loops</strong> — under the video you're on, give the current loop points, speed and count-in a name and press <strong>Save these settings</strong>. Save as many as you like per video — one for the tricky bar of a solo, one for the whole solo — and click one to bring it back (clicking a saved loop under another video loads that video too); ✕ deletes it. They are kept in this browser until you delete them, and a video with saved loops stays in the list under <em>Older videos with saved loops</em> after it leaves the last 5. <strong>Save to file</strong> / <strong>Load from file</strong> write and read the same details (and the video link) as a file you can keep or take to another computer.</li>
-        <li><strong>A and B boxes</strong> — type a time directly as minutes:seconds with decimals (<em>1:23.45</em>) or just seconds (<em>83.45</em>); the − / + buttons nudge a point by 0.1 s. You can also click the bar under the video to jump around; the shaded part is your loop.</li>
+        <li><strong>The bar under the video</strong> — the shaded part is your loop. <strong>Drag the A and B handles</strong> to move them (hold <strong>Shift</strong> for fine control), <strong>drag across the bar</strong> to draw a new loop, and <strong>click</strong> anywhere (or on a handle) to jump there. A whole drag is one step for ↶ Undo.</li>
+        <li><strong>A and B boxes</strong> — for exact times, type them as minutes:seconds with decimals (<em>1:23.45</em>) or just seconds (<em>83.45</em>); the − / + buttons nudge a point by 0.1 s. Drag roughly, then fine-tune here.</li>
         <li><strong>Speed</strong> — type any speed from 25% to 200% (for example <em>95</em> for 95% speed; <em>0.95</em> works too), nudge it with −5 / −1 / +1 / +5, or pick a preset. Pitch is preserved as you slow down or speed up — YouTube's player does the correction. If YouTube won't run a video at the exact speed you ask for, the speed it actually used is shown underneath.</li>
         <li><strong>Count-in</strong> — choose how many beats to click before the video starts at A, and enter the song's tempo (or tap along with it — Tap takes the current speed into account). The clicks follow the playback speed. <em>Before every loop</em> counts in on each repeat; <em>Only on ▶ Play loop</em> counts in just when you press that button.</li>
         <li><strong>Recent videos &amp; saved loops</strong> — the last 5 videos you loaded are kept on this device with their loop points, speed, count-in settings and where you were up to. Click a video (or paste its link again) to bring it all back and carry on from that spot. The <strong>▸</strong> beside a video opens its <em>saved loops</em>; the video you're on opens by itself. ✕ removes a video (and its saved loops, after asking).</li>
